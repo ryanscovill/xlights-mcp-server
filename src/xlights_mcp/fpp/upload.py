@@ -44,7 +44,8 @@ def upload_sequence(
         config, "POST", f"/sequence/{quote(name)}",
         content=fseq_path.read_bytes(),
         headers={"Content-Type": "application/octet-stream"},
-        timeout=120.0,
+        # a second per MB on top: a 933 MB .fseq does not fit in a flat 120 s
+        timeout=120.0 + fseq_path.stat().st_size / 1_000_000,
     )
     if "error" in result:
         return {"error": f"Failed to upload {name}: {result['error']}"}
@@ -69,7 +70,7 @@ def upload_sequence(
             config, "POST", f"/file/music/{quote(audio_path.name)}",
             content=audio_path.read_bytes(),
             headers={"Content-Type": "application/octet-stream"},
-            timeout=120.0,
+            timeout=120.0 + audio_path.stat().st_size / 1_000_000,
         )
         results["audio"] = {"error": a["error"]} if "error" in a else {"uploaded": True, "name": audio_path.name}
 
